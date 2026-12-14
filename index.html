@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太陽の形と黒点の見え方シミュレーター（中3理科・天文）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #0f172a; /* 宇宙をイメージした深い紺色 */
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* カスタムレンジスライダー（生徒の指でも操作しやすい大きさ） */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 12px;
+            border-radius: 999px;
+            background: #334155;
+            border: 1px solid #475569;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -10px;
+            background-color: #f59e0b;
+            height: 32px;
+            width: 32px;
+            border-radius: 50%;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+            transition: transform 0.1s;
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.15);
+            background-color: #fbbf24;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-slate-900/90 border-b border-slate-700/80 px-4 py-3 sticky top-0 z-20 backdrop-blur">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-orange-600 to-yellow-300 shadow-lg shadow-orange-500/30 flex items-center justify-center shrink-0">
+                    <div class="w-2.5 h-2.5 rounded-full bg-slate-900/80 translate-x-1"></div>
+                </div>
+                <div>
+                    <span class="text-xs font-bold tracking-wider text-amber-400 block">中学校3年 理科（地球と宇宙）</span>
+                    <h1 class="text-base sm:text-xl font-bold text-white leading-tight">黒点の見え方から「太陽の形」をさぐろう</h1>
+                </div>
+            </div>
+
+            <!-- ヘルプ・観察のヒントボタン -->
+            <div class="flex items-center gap-2">
+                <button id="toggleGridBtn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition flex items-center gap-1.5">
+                    <span id="gridStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span>基準線（緯線・経線）</span>
+                </button>
+                <button id="openHintBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-md transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+                    <span>観察のヒント</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
+
+        <!-- 上部：操作コントロールパネル -->
+        <section class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 shadow-xl">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                
+                <!-- スライダーエリア -->
+                <div class="flex-1">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="angleSlider" class="text-sm sm:text-base font-bold text-slate-200 flex items-center gap-2">
+                            <span>黒点の位置（太陽の自転）</span>
+                            <span id="positionLabel" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">中心付近</span>
+                        </label>
+                        <div class="text-sm font-mono font-bold text-amber-400 bg-slate-900/80 px-3 py-1 rounded-lg border border-slate-700">
+                            角度: <span id="angleValue">0</span>°
+                        </div>
+                    </div>
+                    <input id="angleSlider" type="range" min="-82" max="82" value="0" step="1" class="w-full my-1">
+                    <div class="flex justify-between text-xs text-slate-400 px-1 font-medium">
+                        <span>← 左の端（-82°）</span>
+                        <span>中心（0°）</span>
+                        <span>右の端（+82°） →</span>
+                    </div>
+                </div>
+
+                <!-- クイックジャンプ＆再生ボタン -->
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button id="playPauseBtn" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/40 transition flex items-center gap-1.5 min-w-[125px] justify-center">
+                        <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                        <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+                        <span id="playPauseText">自動再生</span>
+                    </button>
+
+                    <div class="h-8 w-px bg-slate-700 hidden sm:block mx-0.5"></div>
+
+                    <button data-angle="-76" class="preset-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 transition">
+                        左の端 (-76°)
+                    </button>
+                    <button data-angle="0" class="preset-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 transition">
+                        中心 (0°)
+                    </button>
+                    <button data-angle="76" class="preset-btn px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-700 hover:bg-slate-600 text-slate-100 border border-slate-600 transition">
+                        右の端 (+76°)
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 中央メイン比較エリア：3カラム（球体の太陽 / 黒点拡大モニター / 平面の太陽） -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+            <!-- 左カラム：モデルA「球体（ボール型）の太陽」 -->
+            <div class="lg:col-span-5 bg-slate-800/70 border-2 border-amber-500/40 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-amber-500 text-slate-950 mb-1">モデルA（実際の太陽）</span>
+                        <h2 class="text-lg sm:text-xl font-black text-white">球体（ボール型）の太陽</h2>
+                    </div>
+                    <span class="text-xs text-slate-300 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-700">表面が丸くカーブしている</span>
+                </div>
+
+                <!-- 地球から見た図 & 真上から見た図 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-amber-300 mb-1 text-center">① 地球から見たようす</span>
+                        <div class="canvas-container bg-slate-950 rounded-2xl border border-slate-700 overflow-hidden shadow-inner">
+                            <canvas id="sphereEarthCanvas"></canvas>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-sky-300 mb-1 text-center">② 真上から見た図（視線）</span>
+                        <div class="canvas-container bg-slate-950 rounded-2xl border border-slate-700 overflow-hidden shadow-inner">
+                            <canvas id="sphereTopCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700/80 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <strong class="text-amber-400">特徴：</strong>
+                    太陽全体はいつでも<span class="underline decoration-amber-400 font-bold">丸い円</span>に見えます。しかし表面が奥へカーブしているため、黒点は<span class="text-amber-300 font-bold">端に行くほど視線に対してななめになり、長細く見えます</span>。
+                </div>
+            </div>
+
+            <!-- 中央カラム：黒点の形 拡大比較モニター -->
+            <div class="lg:col-span-2 bg-slate-900/90 border border-slate-700 rounded-2xl p-3.5 flex flex-col justify-between gap-3 shadow-xl">
+                <div class="text-center">
+                    <span class="text-[11px] font-bold tracking-wider text-emerald-400 uppercase block">Zoom Monitor</span>
+                    <h3 class="text-sm sm:text-base font-extrabold text-white">黒点の形 拡大比較</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">同じ角度での見え方のちがい</p>
+                </div>
+
+                <!-- 球体の黒点拡大 -->
+                <div class="bg-slate-800/90 rounded-xl p-2.5 border border-amber-500/30 flex flex-col items-center">
+                    <span class="text-xs font-bold text-amber-300 mb-1.5">球体の黒点</span>
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 bg-amber-400/20 rounded-xl border border-amber-400/40 flex items-center justify-center relative overflow-hidden">
+                        <canvas id="sphereZoomCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <div class="mt-1.5 text-center">
+                        <span class="text-[11px] text-slate-400 block">横幅の縮み率</span>
+                        <span id="sphereRatioText" class="text-sm font-mono font-extrabold text-amber-300">100%（丸い形）</span>
+                    </div>
+                </div>
+
+                <!-- 平面の黒点拡大 -->
+                <div class="bg-slate-800/90 rounded-xl p-2.5 border border-sky-500/30 flex flex-col items-center">
+                    <span class="text-xs font-bold text-sky-300 mb-1.5">平面の黒点</span>
+                    <div class="w-24 h-24 sm:w-28 sm:h-28 bg-amber-400/20 rounded-xl border border-sky-400/40 flex items-center justify-center relative overflow-hidden">
+                        <canvas id="flatZoomCanvas" class="w-full h-full"></canvas>
+                    </div>
+                    <div class="mt-1.5 text-center">
+                        <span class="text-[11px] text-slate-400 block">横幅の縮み率</span>
+                        <span id="flatRatioText" class="text-sm font-mono font-extrabold text-sky-300">100%（丸いまま）</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右カラム：モデルB「平面（円盤型）の太陽」 -->
+            <div class="lg:col-span-5 bg-slate-800/70 border-2 border-sky-500/40 rounded-2xl p-4 flex flex-col gap-3 shadow-xl">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-sky-500 text-slate-950 mb-1">モデルB（もし平面だったら）</span>
+                        <h2 class="text-lg sm:text-xl font-black text-white">平面（円盤型）の太陽</h2>
+                    </div>
+                    <!-- 平面モデルの2パターン切り替え -->
+                    <div class="flex rounded-lg bg-slate-950 p-1 border border-slate-700 text-xs font-bold">
+                        <button id="flatModeSlideBtn" class="px-2.5 py-1 rounded-md bg-sky-500 text-slate-950 transition">① 表面を横移動</button>
+                        <button id="flatModeRotateBtn" class="px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition">② 円盤ごと回転</button>
+                    </div>
+                </div>
+
+                <!-- 地球から見た図 & 真上から見た図 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-amber-300 mb-1 text-center">① 地球から見たようす</span>
+                        <div class="canvas-container bg-slate-950 rounded-2xl border border-slate-700 overflow-hidden shadow-inner">
+                            <canvas id="flatEarthCanvas"></canvas>
+                        </div>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-sky-300 mb-1 text-center">② 真上から見た図（視線）</span>
+                        <div class="canvas-container bg-slate-950 rounded-2xl border border-slate-700 overflow-hidden shadow-inner">
+                            <canvas id="flatTopCanvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="flatDescriptionBox" class="bg-slate-900/80 rounded-xl p-3 border border-slate-700/80 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                    <strong class="text-sky-400">特徴（① 表面を横移動）：</strong>
+                    平らな円盤の上を黒点が横に移動する場合、端に行っても表面が傾かないため、<span class="text-sky-300 font-bold">黒点はいつまでも丸いまま</span>で長細くなりません。
+                </div>
+            </div>
+
+        </section>
+
+        <!-- 下部：生徒のまとめ・考察チェックシート -->
+        <section class="bg-slate-800/60 border border-slate-700 rounded-2xl p-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex-1">
+                    <h3 class="text-sm sm:text-base font-extrabold text-emerald-400 flex items-center gap-2 mb-1">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        観察からわかること（なぜ太陽は球体だといえるの？）
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        実際の太陽を観察すると、<strong class="text-white">「太陽全体の形はいつでも丸い円に見える」</strong>のに、<strong class="text-amber-300">「黒点は中心付近では丸く、端のほうでは長細く見える」</strong>という特徴があります。これは、太陽の表面が奥に向かって丸く曲がっている<strong class="text-amber-400 underline">「球体」</strong>である証拠です。
+                    </p>
+                </div>
+                <button id="toggleQuizBtn" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition shrink-0">
+                    確認クイズにチャレンジ！
+                </button>
+            </div>
+
+            <!-- 折りたたみ式 確認クイズ -->
+            <div id="quizPanel" class="hidden mt-4 pt-4 border-t border-slate-700 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+                    <p class="text-xs sm:text-sm font-bold text-white mb-2">Q1. 黒点が太陽の「端（はし）」のほうにあるとき、どのように見えますか？</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="checkQuiz(1, false, this)" class="q1-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600">中心にあるときと同じ丸い形</button>
+                        <button onclick="checkQuiz(1, true, this)" class="q1-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600">たてに長細い形（だ円形）</button>
+                        <button onclick="checkQuiz(1, false, this)" class="q1-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600">横に長細い形</button>
+                    </div>
+                    <p id="q1Feedback" class="text-xs font-bold mt-2 hidden"></p>
+                </div>
+
+                <div class="bg-slate-900/90 p-3.5 rounded-xl border border-slate-700">
+                    <p class="text-xs sm:text-sm font-bold text-white mb-2">Q2. もし太陽が「平らな円盤（モデルB-②）」で回転していたら、どう見えますか？</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="checkQuiz(2, false, this)" class="q2-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600">太陽は丸いまま黒点だけ細くなる</button>
+                        <button onclick="checkQuiz(2, true, this)" class="q2-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600">太陽の輪郭そのものも細くなってしまう</button>
+                    </div>
+                    <p id="q2Feedback" class="text-xs font-bold mt-2 hidden"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 観察のヒント モーダル -->
+    <div id="hintModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-amber-500/50 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-black text-amber-400 flex items-center gap-2">
+                    <span>💡 観察のポイントとヒント</span>
+                </h3>
+                <button id="closeHintBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold">✕</button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-200 leading-relaxed">
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <p class="font-bold text-amber-300 mb-1">1. 「真上から見た図」に注目しよう！</p>
+                    <p class="text-xs sm:text-sm">下から地球の人が太陽を見上げています。球体の太陽では、端にある黒点の面が<strong>視線に対してななめ</strong>になるため、見かけの横幅がせまくなります（消しゴムやコインをななめから見ると細く見えるのと同じです）。</p>
+                </div>
+                <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
+                    <p class="font-bold text-sky-300 mb-1">2. 平面の太陽の2つのパターンを比べよう！</p>
+                    <p class="text-xs sm:text-sm">「①表面を横移動」では黒点が丸いままになり、「②円盤ごと回転」では太陽そのものが細くなってしまいます。どちらの平面モデルも、実際の太陽の観察結果と一致しません。</p>
+                </div>
+            </div>
+            <div class="mt-5 text-right">
+                <button id="closeHintBtnBottom" class="px-5 py-2 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition">わかった！画面にもどる</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 状態管理（State）
+        // ==========================================
+        const state = {
+            angleDeg: 0,           // 太陽の自転角度（-82° 〜 +82°）
+            isPlaying: false,      // 自動再生フラグ
+            showGrid: true,        // 緯線・経線（基準線）の表示
+            flatMode: 'slide',     // 'slide'（平面上を横移動） or 'rotate'（円盤ごと回転）
+            lastTime: 0
+        };
+
+        // DOM要素の取得
+        const angleSlider = document.getElementById('angleSlider');
+        const angleValue = document.getElementById('angleValue');
+        const positionLabel = document.getElementById('positionLabel');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const pauseIcon = document.getElementById('pauseIcon');
+        const playPauseText = document.getElementById('playPauseText');
+        const toggleGridBtn = document.getElementById('toggleGridBtn');
+        const gridStatusDot = document.getElementById('gridStatusDot');
+
+        const flatModeSlideBtn = document.getElementById('flatModeSlideBtn');
+        const flatModeRotateBtn = document.getElementById('flatModeRotateBtn');
+        const flatDescriptionBox = document.getElementById('flatDescriptionBox');
+
+        const sphereRatioText = document.getElementById('sphereRatioText');
+        const flatRatioText = document.getElementById('flatRatioText');
+
+        // キャンバス要素
+        const canvases = {
+            sphereEarth: document.getElementById('sphereEarthCanvas'),
+            sphereTop: document.getElementById('sphereTopCanvas'),
+            flatEarth: document.getElementById('flatEarthCanvas'),
+            flatTop: document.getElementById('flatTopCanvas'),
+            sphereZoom: document.getElementById('sphereZoomCanvas'),
+            flatZoom: document.getElementById('flatZoomCanvas')
+        };
+
+        // ==========================================
+        // 高DPI（Retina等）対応のキャンバスリサイズ関数
+        // ==========================================
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+            Object.values(canvases).forEach(canvas => {
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    canvas.width = rect.width * dpr;
+                    canvas.height = rect.height * dpr;
+                }
+            });
+            renderAll();
+        }
+
+        // ==========================================
+        // 太陽のグラデーション描画ヘルパー
+        // ==========================================
+        function createSunGradient(ctx, cx, cy, r, isSphere) {
+            if (isSphere) {
+                // 球体らしい立体感（周辺減光）のあるグラデーション
+                const grad = ctx.createRadialGradient(cx - r * 0.15, cy - r * 0.15, r * 0.1, cx, cy, r);
+                grad.addColorStop(0, '#fef08a');   // 中心は明るい黄色
+                grad.addColorStop(0.55, '#f59e0b'); // 中間はオレンジ
+                grad.addColorStop(0.88, '#ea580c'); // 外側は濃いオレンジ
+                grad.addColorStop(1, '#9a3412');    // 縁は暗めの赤褐色
+                return grad;
+            } else {
+                // 平面らしい均一な明るさのグラデーション
+                const grad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+                grad.addColorStop(0, '#fde047');
+                grad.addColorStop(1, '#f59e0b');
+                return grad;
+            }
+        }
+
+        // ==========================================
+        // 1. 球体の太陽：地球から見た図（sphereEarthCanvas）
+        // ==========================================
+        function drawSphereEarth(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = Math.min(w, h) * 0.38;
+            const rad = (state.angleDeg * Math.PI) / 180;
+
+            // コロナ（外側の光）
+            const glow = ctx.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.25);
+            glow.addColorStop(0, 'rgba(251, 191, 36, 0.35)');
+            glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 太陽本体（常に真円）
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fillStyle = createSunGradient(ctx, cx, cy, r, true);
+            ctx.fill();
+            ctx.clip(); // 太陽の円の内側のみ描画
+
+            // 基準線（緯線・経線）の描画
+            if (state.showGrid) {
+                ctx.strokeStyle = 'rgba(120, 53, 15, 0.28)';
+                ctx.lineWidth = Math.max(1.2, w * 0.004);
+
+                // 赤道（横線）
+                ctx.beginPath();
+                ctx.moveTo(cx - r, cy);
+                ctx.lineTo(cx + r, cy);
+                ctx.stroke();
+
+                // 緯線（上下）
+                [-0.5, 0.5].forEach(lat => {
+                    const y = cy + r * lat;
+                    const halfW = Math.sqrt(Math.max(0, r * r - (r * lat) ** 2));
+                    ctx.beginPath();
+                    ctx.moveTo(cx - halfW, y);
+                    ctx.lineTo(cx + halfW, y);
+                    ctx.stroke();
+                });
+
+                // 経線（回転に合わせて動く縦の弧）
+                [-60, -30, 0, 30, 60].forEach(offsetDeg => {
+                    const lonRad = ((state.angleDeg + offsetDeg) * Math.PI) / 180;
+                    if (Math.cos(lonRad) > 0) {
+                        const rx = Math.abs(r * Math.sin(lonRad));
+                        ctx.beginPath();
+                        ctx.ellipse(cx, cy, rx, r, 0, -Math.PI / 2, Math.PI / 2, Math.sin(lonRad) < 0);
+                        ctx.stroke();
+                    }
+                });
+            }
+
+            // 黒点の描画（球面上の投影：x = r * sin(θ), 横幅は cos(θ) 倍に縮む）
+            const spotX = cx + r * Math.sin(rad);
+            const spotY = cy;
+            const baseSpotR = r * 0.14;
+            const foreshorten = Math.max(0.05, Math.cos(rad)); // 遠近による横幅の縮み
+
+            // 黒点の半暗部（外側の薄い影）
+            ctx.fillStyle = 'rgba(69, 26, 3, 0.55)';
+            ctx.beginPath();
+            ctx.ellipse(spotX, spotY, baseSpotR * 1.35 * foreshorten, baseSpotR * 1.35, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 黒点の暗部（中心の濃い部分）
+            ctx.fillStyle = '#1c1917';
+            ctx.beginPath();
+            ctx.ellipse(spotX, spotY, baseSpotR * foreshorten, baseSpotR, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+
+            // 輪郭線
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+            ctx.lineWidth = Math.max(1.5, w * 0.005);
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // ラベル表示
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = `bold ${Math.max(11, w * 0.036)}px "Noto Sans JP", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('太陽の輪郭：いつも丸い', cx, h - Math.max(10, h * 0.035));
+        }
+
+        // ==========================================
+        // 2. 球体の太陽：真上から見た図（sphereTopCanvas）
+        // ==========================================
+        function drawSphereTop(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h * 0.36;
+            const r = Math.min(w, h) * 0.25;
+            const rad = (state.angleDeg * Math.PI) / 180;
+
+            // 北極から見た太陽（円）
+            ctx.fillStyle = createSunGradient(ctx, cx, cy, r, true);
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 中心から黒点への補助線
+            const spotX = cx + r * Math.sin(rad);
+            const spotY = cy + r * Math.cos(rad); // 下側が地球方向
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(spotX, spotY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 黒点の接線（表面の向きを示す太線）
+            const tangentHalf = r * 0.22;
+            const tx = Math.cos(rad) * tangentHalf;
+            const ty = -Math.sin(rad) * tangentHalf;
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = Math.max(4, w * 0.016);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(spotX - tx, spotY - ty);
+            ctx.lineTo(spotX + tx, spotY + ty);
+            ctx.stroke();
+
+            // 地球からの視線（平行光線・垂直な破線）
+            const earthY = h * 0.85;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+            ctx.lineWidth = Math.max(1.5, w * 0.005);
+            ctx.setLineDash([4, 4]);
+
+            // 黒点の両端から地球への視線
+            [spotX - tx, spotX + tx].forEach(px => {
+                ctx.beginPath();
+                ctx.moveTo(px, spotY);
+                ctx.lineTo(px, earthY - 14);
+                ctx.stroke();
+            });
+            ctx.setLineDash([]);
+
+            // 地球から見た横幅（投影幅）を示す矢印バー
+            const barY = cy + r + Math.max(14, h * 0.05);
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = Math.max(2.5, w * 0.009);
+            ctx.beginPath();
+            ctx.moveTo(spotX - tx, barY);
+            ctx.lineTo(spotX + tx, barY);
+            ctx.stroke();
+
+            // 地球アイコンとラベル
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(cx, earthY, Math.max(6, w * 0.025), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `bold ${Math.max(10, w * 0.034)}px "Noto Sans JP", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('地球（観察者）', cx, h - Math.max(8, h * 0.025));
+
+            // 説明テキスト
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = `bold ${Math.max(10, w * 0.032)}px "Noto Sans JP", sans-serif`;
+            ctx.fillText('↑ 視線から見た横幅', cx, barY + Math.max(14, h * 0.048));
+        }
+
+        // ==========================================
+        // 3. 平面の太陽：地球から見た図（flatEarthCanvas）
+        // ==========================================
+        function drawFlatEarth(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = Math.min(w, h) * 0.38;
+            const rad = (state.angleDeg * Math.PI) / 180;
+
+            if (state.flatMode === 'slide') {
+                // パターン①：平らな円盤の表面を黒点が横に移動する
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.fillStyle = createSunGradient(ctx, cx, cy, r, false);
+                ctx.fill();
+                ctx.clip();
+
+                // 基準線（方眼マス目）
+                if (state.showGrid) {
+                    ctx.strokeStyle = 'rgba(120, 53, 15, 0.25)';
+                    ctx.lineWidth = Math.max(1.2, w * 0.004);
+                    const step = r * 0.33;
+                    for (let x = cx - r; x <= cx + r; x += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, cy - r);
+                        ctx.lineTo(x, cy + r);
+                        ctx.stroke();
+                    }
+                    for (let y = cy - r; y <= cy + r; y += step) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx - r, y);
+                        ctx.lineTo(cx + r, y);
+                        ctx.stroke();
+                    }
+                }
+
+                // 黒点（球体と同じX位置に配置するが、表面が平らなので真円のまま！）
+                const spotX = cx + r * Math.sin(rad);
+                const spotY = cy;
+                const baseSpotR = r * 0.14;
+
+                ctx.fillStyle = 'rgba(69, 26, 3, 0.55)';
+                ctx.beginPath();
+                ctx.arc(spotX, spotY, baseSpotR * 1.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1c1917';
+                ctx.beginPath();
+                ctx.arc(spotX, spotY, baseSpotR, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+
+                // 輪郭線
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+                ctx.lineWidth = Math.max(1.5, w * 0.005);
+                ctx.beginPath();
+                ctx.arc(cx, cy, r, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = `bold ${Math.max(11, w * 0.036)}px "Noto Sans JP", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('黒点：端でも丸いまま！', cx, h - Math.max(10, h * 0.035));
+
+            } else {
+                // パターン②：平らな円盤そのものが3D回転する
+                const foreshorten = Math.max(0.08, Math.cos(rad));
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, r * foreshorten, r, 0, 0, Math.PI * 2);
+                ctx.fillStyle = createSunGradient(ctx, cx, cy, r, false);
+                ctx.fill();
+                ctx.clip();
+
+                if (state.showGrid) {
+                    ctx.strokeStyle = 'rgba(120, 53, 15, 0.25)';
+                    ctx.lineWidth = Math.max(1.2, w * 0.004);
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy - r);
+                    ctx.lineTo(cx, cy + r);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(cx - r * foreshorten, cy);
+                    ctx.lineTo(cx + r * foreshorten, cy);
+                    ctx.stroke();
+                }
+
+                // 黒点も円盤と一緒に細くなる
+                const baseSpotR = r * 0.14;
+                ctx.fillStyle = 'rgba(69, 26, 3, 0.55)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, baseSpotR * 1.35 * foreshorten, baseSpotR * 1.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1c1917';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, baseSpotR * foreshorten, baseSpotR, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+
+                // 輪郭線
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+                ctx.lineWidth = Math.max(1.5, w * 0.005);
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, r * foreshorten, r, 0, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fda4af';
+                ctx.font = `bold ${Math.max(11, w * 0.036)}px "Noto Sans JP", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('太陽自体も細くなってしまう！', cx, h - Math.max(10, h * 0.035));
+            }
+        }
+
+        // ==========================================
+        // 4. 平面の太陽：真上から見た図（flatTopCanvas）
+        // ==========================================
+        function drawFlatTop(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h * 0.36;
+            const r = Math.min(w, h) * 0.25;
+            const rad = (state.angleDeg * Math.PI) / 180;
+            const earthY = h * 0.85;
+
+            if (state.flatMode === 'slide') {
+                // 平らな円盤（真上から見ると横一文字の線分）
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = Math.max(6, w * 0.022);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(cx - r, cy);
+                ctx.lineTo(cx + r, cy);
+                ctx.stroke();
+
+                // 黒点の位置（常に地球に正面を向いている）
+                const spotX = cx + r * Math.sin(rad);
+                const spotY = cy;
+                const tangentHalf = r * 0.22;
+
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = Math.max(4, w * 0.016);
+                ctx.beginPath();
+                ctx.moveTo(spotX - tangentHalf, spotY);
+                ctx.lineTo(spotX + tangentHalf, spotY);
+                ctx.stroke();
+
+                // 視線
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+                ctx.lineWidth = Math.max(1.5, w * 0.005);
+                ctx.setLineDash([4, 4]);
+                [spotX - tangentHalf, spotX + tangentHalf].forEach(px => {
+                    ctx.beginPath();
+                    ctx.moveTo(px, spotY);
+                    ctx.lineTo(px, earthY - 14);
+                    ctx.stroke();
+                });
+                ctx.setLineDash([]);
+
+                // 投影幅バー（常に一定！）
+                const barY = cy + Math.max(18, h * 0.06);
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = Math.max(2.5, w * 0.009);
+                ctx.beginPath();
+                ctx.moveTo(spotX - tangentHalf, barY);
+                ctx.lineTo(spotX + tangentHalf, barY);
+                ctx.stroke();
+
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = `bold ${Math.max(10, w * 0.032)}px "Noto Sans JP", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('↑ 横幅がずっと同じ', cx, barY + Math.max(14, h * 0.048));
+
+            } else {
+                // 円盤ごと角度θだけ回転した状態
+                const dx = Math.cos(rad) * r;
+                const dy = -Math.sin(rad) * r;
+
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = Math.max(6, w * 0.022);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(cx - dx, cy - dy);
+                ctx.lineTo(cx + dx, cy + dy);
+                ctx.stroke();
+
+                // 中心の黒点も一緒に傾く
+                const tangentHalf = r * 0.22;
+                const tx = Math.cos(rad) * tangentHalf;
+                const ty = -Math.sin(rad) * tangentHalf;
+
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = Math.max(4, w * 0.016);
+                ctx.beginPath();
+                ctx.moveTo(cx - tx, cy - ty);
+                ctx.lineTo(cx + tx, cy + ty);
+                ctx.stroke();
+
+                // 円盤の両端からの視線
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.65)';
+                ctx.lineWidth = Math.max(1.5, w * 0.005);
+                ctx.setLineDash([4, 4]);
+                [cx - dx, cx + dx].forEach(px => {
+                    ctx.beginPath();
+                    ctx.moveTo(px, cy);
+                    ctx.lineTo(px, earthY - 14);
+                    ctx.stroke();
+                });
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#fda4af';
+                ctx.font = `bold ${Math.max(10, w * 0.032)}px "Noto Sans JP", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('円盤全体が傾いて細くなる', cx, cy + r + Math.max(18, h * 0.06));
+            }
+
+            // 地球アイコンとラベル
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(cx, earthY, Math.max(6, w * 0.025), 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = `bold ${Math.max(10, w * 0.034)}px "Noto Sans JP", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText('地球（観察者）', cx, h - Math.max(8, h * 0.025));
+        }
+
+        // ==========================================
+        // 5. 拡大比較モニター（sphereZoomCanvas / flatZoomCanvas）
+        // ==========================================
+        function drawZoomSpot(canvas, ratioX) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = Math.min(w, h) * 0.30;
+
+            // 背景のガイド円（真円の基準線）
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 半暗部
+            ctx.fillStyle = 'rgba(69, 26, 3, 0.5)';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r * 1.28 * ratioX, r * 1.28, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 暗部
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r * ratioX, r, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // ==========================================
+        // 全体描画 & UIテキスト更新
+        // ==========================================
+        function renderAll() {
+            const rad = (state.angleDeg * Math.PI) / 180;
+            const cosVal = Math.max(0.05, Math.cos(rad));
+            const pct = Math.round(cosVal * 100);
+
+            // 角度と位置ラベルの更新
+            angleValue.textContent = (state.angleDeg > 0 ? `+${state.angleDeg}` : state.angleDeg);
+            const absDeg = Math.abs(state.angleDeg);
+            if (absDeg <= 15) {
+                positionLabel.textContent = '中心付近（ほぼ正面）';
+                positionLabel.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+            } else if (absDeg <= 50) {
+                positionLabel.textContent = state.angleDeg < 0 ? 'やや左より' : 'やや右より';
+                positionLabel.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+            } else {
+                positionLabel.textContent = state.angleDeg < 0 ? '太陽の左端付近' : '太陽の右端付近';
+                positionLabel.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+            }
+
+            // キャンバス描画
+            drawSphereEarth(canvases.sphereEarth);
+            drawSphereTop(canvases.sphereTop);
+            drawFlatEarth(canvases.flatEarth);
+            drawFlatTop(canvases.flatTop);
+
+            // 拡大モニター描画と数値更新
+            drawZoomSpot(canvases.sphereZoom, cosVal);
+            sphereRatioText.textContent = pct >= 92 ? `${pct}%（丸い形）` : pct >= 55 ? `${pct}%（少しだ円）` : `${pct}%（かなり長細い）`;
+
+            const flatRatio = state.flatMode === 'slide' ? 1.0 : cosVal;
+            const flatPct = Math.round(flatRatio * 100);
+            drawZoomSpot(canvases.flatZoom, flatRatio);
+            if (state.flatMode === 'slide') {
+                flatRatioText.textContent = '100%（ずっと丸い）';
+            } else {
+                flatRatioText.textContent = `${flatPct}%（太陽ごと細くなる）`;
+            }
+        }
+
+        // ==========================================
+        // アニメーションループ（自動再生用）
+        // ==========================================
+        function animate(timestamp) {
+            if (state.isPlaying) {
+                if (!state.lastTime) state.lastTime = timestamp;
+                const delta = (timestamp - state.lastTime) / 1000;
+                state.lastTime = timestamp;
+
+                // 1秒あたり約28度ずつ左から右へ自転
+                state.angleDeg += 28 * delta;
+                if (state.angleDeg > 82) {
+                    state.angleDeg = -82;
+                }
+                angleSlider.value = Math.round(state.angleDeg);
+                renderAll();
+            } else {
+                state.lastTime = 0;
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // ==========================================
+        // イベントリスナー設定
+        // ==========================================
+        angleSlider.addEventListener('input', (e) => {
+            state.angleDeg = Number(e.target.value);
+            if (state.isPlaying) togglePlay(false);
+            renderAll();
+        });
+
+        function togglePlay(forceState) {
+            state.isPlaying = typeof forceState === 'boolean' ? forceState : !state.isPlaying;
+            if (state.isPlaying) {
+                playIcon.classList.add('hidden');
+                pauseIcon.classList.remove('hidden');
+                playPauseText.textContent = '一時停止';
+                playPauseBtn.classList.replace('bg-emerald-600', 'bg-amber-600');
+                playPauseBtn.classList.replace('hover:bg-emerald-500', 'hover:bg-amber-500');
+            } else {
+                playIcon.classList.remove('hidden');
+                pauseIcon.classList.add('hidden');
+                playPauseText.textContent = '自動再生';
+                playPauseBtn.classList.replace('bg-amber-600', 'bg-emerald-600');
+                playPauseBtn.classList.replace('hover:bg-amber-500', 'hover:bg-emerald-500');
+            }
+        }
+
+        playPauseBtn.addEventListener('click', () => togglePlay());
+
+        // プリセットボタン（左端・中心・右端）
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                togglePlay(false);
+                state.angleDeg = Number(btn.dataset.angle);
+                angleSlider.value = state.angleDeg;
+                renderAll();
+            });
+        });
+
+        // 基準線トグル
+        toggleGridBtn.addEventListener('click', () => {
+            state.showGrid = !state.showGrid;
+            gridStatusDot.className = state.showGrid
+                ? 'w-2.5 h-2.5 rounded-full bg-emerald-400'
+                : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+            renderAll();
+        });
+
+        // 平面モデルのモード切替
+        flatModeSlideBtn.addEventListener('click', () => {
+            state.flatMode = 'slide';
+            flatModeSlideBtn.className = 'px-2.5 py-1 rounded-md bg-sky-500 text-slate-950 transition';
+            flatModeRotateBtn.className = 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition';
+            flatDescriptionBox.innerHTML = `<strong class="text-sky-400">特徴（① 表面を横移動）：</strong>平らな円盤の上を黒点が横に移動する場合、端に行っても表面が傾かないため、<span class="text-sky-300 font-bold">黒点はいつまでも丸いまま</span>で長細くなりません。`;
+            renderAll();
+        });
+
+        flatModeRotateBtn.addEventListener('click', () => {
+            state.flatMode = 'rotate';
+            flatModeRotateBtn.className = 'px-2.5 py-1 rounded-md bg-rose-500 text-white transition';
+            flatModeSlideBtn.className = 'px-2.5 py-1 rounded-md text-slate-300 hover:text-white transition';
+            flatDescriptionBox.innerHTML = `<strong class="text-rose-400">特徴（② 円盤ごと回転）：</strong>平らな円盤そのものを回転させると、黒点だけでなく<span class="text-rose-300 font-bold">太陽全体の輪郭までだ円形に細くなって</span>しまい、実際の太陽と合いません。`;
+            renderAll();
+        });
+
+        // ヒントモーダル開閉
+        const hintModal = document.getElementById('hintModal');
+        document.getElementById('openHintBtn').addEventListener('click', () => {
+            hintModal.classList.remove('hidden');
+            hintModal.classList.add('flex');
+        });
+        [document.getElementById('closeHintBtn'), document.getElementById('closeHintBtnBottom')].forEach(btn => {
+            btn.addEventListener('click', () => {
+                hintModal.classList.add('hidden');
+                hintModal.classList.remove('flex');
+            });
+        });
+
+        // 確認クイズ開閉
+        const quizPanel = document.getElementById('quizPanel');
+        document.getElementById('toggleQuizBtn').addEventListener('click', () => {
+            quizPanel.classList.toggle('hidden');
+        });
+
+        // クイズ判定ロジック
+        window.checkQuiz = function(qNum, isCorrect, btnEl) {
+            const feedback = document.getElementById(`q${qNum}Feedback`);
+            document.querySelectorAll(`.q${qNum}-btn`).forEach(b => {
+                b.classList.remove('ring-2', 'ring-emerald-400', 'ring-rose-400', 'bg-emerald-900/50', 'bg-rose-900/50');
+            });
+            feedback.classList.remove('hidden');
+            if (isCorrect) {
+                btnEl.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-900/50');
+                feedback.className = 'text-xs font-bold mt-2 text-emerald-400';
+                feedback.textContent = qNum === 1
+                    ? '⭕ 正解！球の表面が奥に曲がっているため、たてに長細い形に見えます。'
+                    : '⭕ 正解！実際の太陽はいつでも丸い円に見えるため、平面の円盤ではないとわかります。';
+            } else {
+                btnEl.classList.add('ring-2', 'ring-rose-400', 'bg-rose-900/50');
+                feedback.className = 'text-xs font-bold mt-2 text-rose-400';
+                feedback.textContent = '❌ もう一度シミュレーターで黒点を「端（-76°や+76°）」に動かして観察してみよう！';
+            }
+        };
+
+        // 初期化とリサイズ監視
+        window.addEventListener('resize', resizeCanvases);
+        window.onload = function() {
+            resizeCanvases();
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
